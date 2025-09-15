@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Ley de Stokes en Fluidos Viscosos</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.6.0/p5.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.6.0/addons/p5.dom.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    body {
+      font-family: 'Roboto', sans-serif;
+      display: flex;
+      flex-direction: row;
+      margin: 0;
+      background: linear-gradient(to right, #c4e0e7, #ffffff);
+    }
+
+    .left-panel {
+      padding: 20px;
+      flex: 2;  /* Panel izquierdo un poco más pequeño */
+      background-color: #fff;
+      margin: 20px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    .right-panel {
+      padding: 20px;
+      flex: 3;
+      background-color: #fff;
+      margin: 20px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;   /* apila las gráficas verticalmente */
+    }
+
+
+
+    h2 {
+      text-align: center;
+      font-size: 36px;
+      font-weight: 700;
+      color: #2a4d69;
+      margin-top: 0;
+      margin-bottom: 10px;
+      text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.1);
+      opacity: 0;
+      animation: fadeInSlide 1s ease-out forwards;
+    }
+
+
+
+        input[type=range] {
+      -webkit-appearance: none; /* Chrome, Safari, Edge */
+      -moz-appearance: none;    /* Firefox */
+      appearance: none;         /* Estándar */
+      
+      width: 100%;
+      height: 8px;
+      background: #d7e3fc;
+      border-radius: 8px;
+      outline: none;
+      margin-top: 6px;
+      transition: background 0.3s ease;
+    }
+
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #5f6770;
+      cursor: pointer;
+      box-shadow: 0 0 2px rgba(0, 0, 0, 0.2);
+      transition: background 0.3s ease;
+    }
+
+    input[type=range]:hover::-webkit-slider-thumb {
+      background: #394046;
+    }
+
+    input[type=range]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #454c55;
+      cursor: pointer;
+      box-shadow: 0 0 2px rgba(0, 0, 0, 0.2);
+    }
+
+
+    /* ==== Estilo de Botones ==== */
+    button {
+      margin-top: 10px;
+      padding: 10px 18px;
+      font-size: 15px;
+      border: none;
+      border-radius: 8px;
+      background-color: #43474b;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.3s ease, transform 0.2s ease;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    }
+
+    button:hover {
+      background-color: #474b4e;
+      transform: scale(1.03);
+    }
+
+
+    canvas.p5Canvas {
+      border: 1px solid #ccc;
+      display: block;
+      margin: 0 auto;
+      background: #fff;
+    }
+    .controls {
+      margin-top: 20px;
+    }
+    .slider-container {
+      margin-bottom: 10px;
+    }
+
+    button:hover {
+      background-color: #7AC5CD;
+    }
+    
+    .graph {
+      flex: 1 1 auto;            /* crece dentro del panel derecho */
+      width: 100% !important;
+      height: 100% !important;
+      max-height: none;
+      background-color: white;
+      margin-bottom: 20px;
+    }
+
+
+    #graph-section {
+      display: none;            /* oculto por defecto libera espacio al left-panel */
+    }
+    #graph-section.mostrar {
+      display: flex;
+      flex-direction: column;   /* cuando se muestre, apilar canvases verticalmente */
+    }
+
+    .graphs-columns {
+      display: flex;
+      flex-direction: row;
+      gap: 20px;
+      width: 100%;
+    }
+
+    .graphs-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+
+    
+    .button-group {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+
+    #sketch-holder {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 20px 0;          /* quita márgenes fijos que “rompían” el flex */
+      flex: 1 1 auto;          /* permite que el sketch ocupe el espacio correcto */
+      min-width: 300px;
+      max-width: 820px;        /* ajusta si quieres más o menos espacio visual */
+    }
+
+    /* ==== Estilo del panel de información científica ==== */
+    .info-box {
+      background-color: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      font-size: 14px;
+      width: 280px;
+      margin-top: 50px;
+      margin-right: 30px;
+      line-height: 1.7;
+      color: #333;
+    }
+
+    #info-cientifica2 {
+        margin-top: 20px; /* espacio entre el panel 1 y el panel 2 */
+      }
+
+    .info-paneles {
+      display: flex;
+      flex-direction: column; /* apila verticalmente */
+      gap: 20px; /* espacio entre el panel 1 y el panel 2 */
+    }
+
+
+    .info-box h3 {
+      margin-top: 0;
+      margin-bottom: 15px;
+      font-size: 18px;
+      color: #43484e;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 6px 0;
+      border-bottom: 1px dashed #eee;
+    }
+
+    .info-row:last-child {
+      border-bottom: none;
+    }
+
+    .info-row i {
+      color: #646c75;
+      width: 20px;
+    }
+
+
+    .top-section {
+      display: flex;
+      align-items: flex-start;
+      gap: 30px;
+    }
+
+      @keyframes fadeInSlide {
+      0% {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    :root { --footer-height: 64px; }
+
+body {
+  font-family: 'Roboto', sans-serif;
+  display: flex;
+  flex-direction: row;
+  margin: 0;
+  background: linear-gradient(to right, #c4e0e7, #ffffff);
+  padding-bottom: var(--footer-height); /* espacio para que no tape contenido */
+}
+
+  .footer-panel {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: var(--footer-height);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background-color: #ffffff;
+    border-top: 1px solid #e0e0e0;
+    box-shadow: 0 -3px 8px rgba(0,0,0,0.08);
+    z-index: 9999;
+    font-size: 14px;
+  }
+
+  .footer-panel h3 {
+    margin: 0;
+    font-size: 15px;
+    color: #2a4d69;
+  }
+
+
+  </style>
+</head>
+<body>
+  <div class="left-panel">
+  <h2>Ley de Stokes en Fluidos Viscosos</h2>
+  <div class="top-section">
+    <div class="controls">
+          <div class="slider-container">
+      <label>Elegir fluido:</label><br>
+      <select id="liquidoSelect" onchange="cambiarLiquido()">
+        <option value="agua">Agua</option>
+        <option value="aceite">Aceite</option>
+        <option value="miel">Miel</option>
+        <option value="glicerina">Glicerina</option>
+        <option value="mercurio">Mercurio</option>
+      </select>
+    </div>
+      <!-- Sliders -->
+      <div class="slider-container">
+        <label>Viscosidad (η) [Pa·s]: <span id="viscDisplay"></span></label><br>
+        <input type="range" min="0.00" max="2.0" step="0.01" value="0.5" id="viscSlider">
+      </div>
+      <div class="slider-container">
+        <label>Densidad del fluido (ρ<sub>f</sub>) [kg/m³]: <span id="rhoFDisplay"></span></label><br>
+        <input type="range" min="1000" max="5000" step="10" value="1000" id="rhoFSlider">
+      </div>
+      <div class="slider-container">
+        <label>Densidad de la esfera (ρ<sub>s</sub>) [kg/m³]: <span id="rhoSDisplay"></span></label><br>
+        <input type="range" min="1000" max="40000" step="10" value="5000" id="rhoSSlider">
+      </div>
+      <div class="slider-container">
+        <label>Masa de la esfera (m) [kg]: <span id="massDisplay"></span></label><br>
+      </div>
+      <div class="slider-container">
+        <label>Radio de la esfera (R) [m]: <span id="radiusDisplay"></span></label><br>
+        <input type="range" min="0.001" max="0.025" step="0.001" value="0.01" id="radiusSlider">
+      </div>
+
+
+      <div id="controlesComparativo" style="display:none; margin-top:20px; border-top:1px solid #ccc; padding-top:10px;">
+      <h4>Segunda Simulación</h4>
+      <div class="slider-container">
+        <label>Elegir fluido (2):</label><br>
+        <select id="liquidoSelect2" onchange="cambiarLiquido(2)">
+          <option value="agua">Agua</option>
+          <option value="aceite">Aceite</option>
+          <option value="miel">Miel</option>
+          <option value="glicerina">Glicerina</option>
+          <option value="mercurio">Mercurio</option>
+        </select>
+      </div>
+
+      <div class="slider-container">
+        <label>Viscosidad (η₂) [Pa·s]: <span id="viscDisplay2"></span></label><br>
+        <input type="range" min="0.00" max="2.0" step="0.01" value="0.5" id="viscSlider2">
+      </div>
+      <div class="slider-container">
+        <label>Densidad del fluido (ρ<sub>f₂</sub>) [kg/m³]: <span id="rhoFDisplay2"></span></label><br>
+        <input type="range" min="1000" max="5000" step="10" value="1000" id="rhoFSlider2">
+      </div>
+      <div class="slider-container">
+        <label>Densidad de la esfera (ρ<sub>s₂</sub>) [kg/m³]: <span id="rhoSDisplay2"></span></label><br>
+        <input type="range" min="1000" max="40000" step="10" value="5000" id="rhoSSlider2">
+      </div>
+      <div class="slider-container">
+        <label>Radio de la esfera (R₂) [m]: <span id="radiusDisplay2"></span></label><br>
+        <input type="range" min="0.001" max="0.025" step="0.001" value="0.01" id="radiusSlider2">
+      </div>
+    </div>
+
+
+
+      <!-- Botones -->
+      <div class="button-group">
+        <button onclick="alternarComparativo()" id="compBtn">Activar Comparativo</button>
+        <button onclick="reiniciarSimulacion()">Reiniciar Simulación</button>
+        <button onclick="mostrarOcultarGraficas()" id="toggleBtn">Mostrar Gráficas</button>
+        <button onclick="descargarDatos()">Descargar Datos</button>
+        <button onclick="pausarReanudarSimulacion()" id="pauseBtn">Pausar Simulación</button>
+      </div>
+    </div>
+
+    <!-- Canvas -->
+    <div id="sketch-holder"></div>
+
+    <div class="info-paneles">
+  <div id="info-cientifica" class="info-box">
+    <h3><i class="fas fa-microscope"></i> Información Científica</h3>
+    <div class="info-row"><i class="fas fa-gauge"></i> <strong>Velocidad actual (v):</strong> <span id="vActualDisplay">0</span> m/s</div>
+    <div class="info-row"><i class="fas fa-wind"></i> <strong>Velocidad terminal (v<sub>t</sub>):</strong> <span id="vtDisplay">0</span> m/s</div>
+    <div class="info-row"><i class="fas fa-arrow-down"></i> <strong>Fuerza de gravedad (Fg):</strong> <span id="FgDisplay">0</span> N</div>
+    <div class="info-row"><i class="fas fa-water"></i> <strong>Fuerza de empuje (Fe):</strong> <span id="FbDisplay">0</span> N</div>
+    <div class="info-row"><i class="fas fa-hand-holding-water"></i> <strong>Fuerza de fricción (Fr):</strong> <span id="FdDisplay">0</span> N</div>
+    <div class="info-row"><i class="fas fa-bolt"></i> <strong>Energía Cinética (Ec):</strong> <span id="EcDisplay">0</span> J</div>
+    <div class="info-row"><i class="fas fa-fire"></i> <strong>Energía Disipada (Ed):</strong> <span id="EdDisplay">0</span> J</div>
+  </div>
+
+  <div id="info-cientifica2" class="info-box" style="display:none;">
+    <h3><i class="fas fa-microscope"></i> Información Científica (Simulación 2)</h3>
+    <div class="info-row"><i class="fas fa-gauge"></i> <strong>Velocidad actual (v₂):</strong> <span id="vActualDisplay2">0</span> m/s</div>
+    <div class="info-row"><i class="fas fa-wind"></i> <strong>Velocidad terminal (v<sub>t₂</sub>):</strong> <span id="vtDisplay2">0</span> m/s</div>
+    <div class="info-row"><i class="fas fa-arrow-down"></i> <strong>Fuerza de gravedad (Fg₂):</strong> <span id="FgDisplay2">0</span> N</div>
+    <div class="info-row"><i class="fas fa-water"></i> <strong>Fuerza de empuje (Fe₂):</strong> <span id="FbDisplay2">0</span> N</div>
+    <div class="info-row"><i class="fas fa-hand-holding-water"></i> <strong>Fuerza de fricción (Fr₂):</strong> <span id="FdDisplay2">0</span> N</div>
+    <div class="info-row"><i class="fas fa-bolt"></i> <strong>Energía Cinética (Ec₂):</strong> <span id="EcDisplay2">0</span> J</div>
+    <div class="info-row"><i class="fas fa-fire"></i> <strong>Energía Disipada (Ed₂):</strong> <span id="EdDisplay2">0</span> J</div>
+  </div>
+</div>
+
+</div>
+
+<div class="right-panel" id="graph-section">
+  <div class="graphs-columns">
+    <!-- Columna izquierda: Simulación 1 -->
+    <div class="graphs-col">
+      <h3>Simulación 1: Velocidad vs Tiempo</h3>
+      <canvas id="velChart1" class="graph"></canvas>
+      <h3>Simulación 1: Posición vs Tiempo</h3>
+      <canvas id="posChart1" class="graph"></canvas>
+      <h3>Simulación 1: Energía vs Tiempo</h3>
+      <canvas id="enerChart1" class="graph"></canvas>
+    </div>
+
+    <!-- Columna derecha: Simulación 2 -->
+    <div class="graphs-col">
+      <h3>Simulación 2: Velocidad vs Tiempo</h3>
+      <canvas id="velChart2" class="graph"></canvas>
+      <h3>Simulación 2: Posición vs Tiempo</h3>
+      <canvas id="posChart2" class="graph"></canvas>
+      <h3>Simulación 2: Energía vs Tiempo</h3>
+      <canvas id="enerChart2" class="graph"></canvas>
+    </div>
+  </div>
+</div>
+
+  </div>
+</div>
+
+
+  <script>
+    let y, v;
+    let g = 9.81;
+    let radiusSlider, viscSlider, rhoFSlider, rhoSSlider, alturaSlider;
+    let tiempo = 0;
+    let velocidades = [], posiciones = [], tiempos = [];
+    let graficasMostradas = false;
+    let modoComparativo = false;
+    let viscSlider2, rhoFSlider2, rhoSSlider2, radiusSlider2;
+    let alturaEnvase = 370;
+    let velChart1, posChart1, enerChart1;
+    let velChart2, posChart2, enerChart2;
+    let vista3D = false;
+    let simulacionActiva = true;
+    let modoContinuo = true;
+    let posicionAcumulada = 0; 
+    let energiasCinetica = [], energiasDisipada = [];
+    let energiaDisipadaAcumulada = 0;
+        // Estado de la segunda simulación
+    let y2 = 100, v2 = 0;
+    let posicionAcumulada2 = 0;
+    let energiaDisipadaAcumulada2 = 0;
+    let colorFondoActual2 = [230, 250, 255, 180]; // color por defecto para el 2º
+
+    const liquidos = {
+      agua:     { eta: 0.001, rho: 1000, color: [180, 220, 255, 180] },
+      aceite:   { eta: 0.1,   rho: 920,  color: [255, 240, 180, 180] },
+      miel:     { eta: 10,    rho: 1420, color: [255, 200, 100, 180] },
+      glicerina:{ eta: 1.5,   rho: 1260, color: [230, 250, 255, 180] },
+      mercurio: { eta: 0.0015,rho: 13546,color: [180, 180, 200, 180] }
+    };
+
+    let colorFondoActual = [180, 220, 255, 180]; // valor inicial
+
+    function setup() {
+      // crear canvas con ancho basado en el contenedor #sketch-holder
+      const holder = document.getElementById('sketch-holder');
+      const initialWidth = Math.max(100, Math.min(500, (holder ? holder.clientWidth : 600) - 20));
+      let cnv = createCanvas(initialWidth, 700, P2D);
+      cnv.parent("sketch-holder");
+      frameRate(60);
+
+      // sliders
+      viscSlider = select('#viscSlider');
+      rhoFSlider = select('#rhoFSlider');
+      rhoSSlider = select('#rhoSSlider');
+      radiusSlider = select('#radiusSlider');
+      // sliders comparativo
+      viscSlider2 = select('#viscSlider2');
+      rhoFSlider2 = select('#rhoFSlider2');
+      rhoSSlider2 = select('#rhoSSlider2');
+      radiusSlider2 = select('#radiusSlider2');
+
+      // ajustar canvas si la ventana cambia
+      window.addEventListener('resize', ajustarCanvas);
+
+      reiniciarSimulacion();
+      iniciarGraficas();
+    }
+
+
+    function cambiarLiquido(num = 1) {
+      const selectId = num === 1 ? "liquidoSelect" : "liquidoSelect2";
+      const seleccion = document.getElementById(selectId).value;
+      const liquido = liquidos[seleccion];
+
+      if (num === 1) {
+        viscSlider.value(liquido.eta);
+        rhoFSlider.value(liquido.rho);
+        colorFondoActual = liquido.color;
+      } else {
+        viscSlider2.value(liquido.eta);
+        rhoFSlider2.value(liquido.rho);
+        colorFondoActual2 = liquido.color;
+      }
+    }
+
+ 
+    function pausarReanudarSimulacion() {
+      simulacionActiva = !simulacionActiva;
+      document.getElementById('pauseBtn').textContent = simulacionActiva ? 'Pausar Simulación' : 'Reanudar Simulación';
+    }
+
+    function alternarComparativo() {
+      modoComparativo = !modoComparativo;
+      document.getElementById("compBtn").textContent = modoComparativo ? "Desactivar Comparativo" : "Activar Comparativo";
+      document.getElementById("controlesComparativo").style.display = modoComparativo ? "block" : "none";
+
+    document.getElementById("info-cientifica2").style.display = modoComparativo ? "block" : "none";
+  setTimeout(ajustarCanvas, 50);
+      // ajusta canvas después del reflow
+      setTimeout(ajustarCanvas, 50);
+    }
+
+    function simular(idx, baseX, tankWidth) {
+  // idx 1 => simulación principal, idx 2 => comparativa
+      const isOne = idx === 1;
+
+      const _visc = isOne ? viscSlider : viscSlider2;
+      const _rhoF = isOne ? rhoFSlider : rhoFSlider2;
+      const _rhoS = isOne ? rhoSSlider : rhoSSlider2;
+      const _R    = isOne ? radiusSlider : radiusSlider2;
+
+      let eta  = parseFloat(_visc.value());
+      let rhoF = parseFloat(_rhoF.value());
+      let rhoS = parseFloat(_rhoS.value());
+      let R    = parseFloat(_R.value());
+
+      // Estados (globales) por simulación
+      let yLocal  = isOne ? y  : y2;
+      let vLocal  = isOne ? v  : v2;
+      let posAcum = isOne ? posicionAcumulada : posicionAcumulada2;
+      let EdAcum  = isOne ? energiaDisipadaAcumulada : energiaDisipadaAcumulada2;
+      let colorLiq = isOne ? colorFondoActual : colorFondoActual2;
+
+      // Magnitudes
+      let volumen = (4 / 3) * PI * pow(R, 3);
+      let masa    = rhoS * volumen;
+
+      if (isOne) {
+        select('#massDisplay').html(masa.toFixed(4));
+        select('#viscDisplay').html(eta);
+        select('#rhoFDisplay').html(rhoF);
+        select('#rhoSDisplay').html(rhoS);
+        select('#radiusDisplay').html(R);
+      } else {
+        const set = (sel, val) => document.querySelector(sel).textContent = val;
+        set('#viscDisplay2', eta);
+        set('#rhoFDisplay2', rhoF);
+        set('#rhoSDisplay2', rhoS);
+        set('#radiusDisplay2', R);
+      }
+
+      // Dinámica
+      let A = g * (rhoS - rhoF) / rhoS;
+      let B = (9 * eta) / (2 * R * R * rhoS);
+      let a = A - B * vLocal;
+      let dt = 0.016;
+      vLocal += a * dt;
+      yLocal += vLocal * 100 * dt;
+
+      // Energías
+      let Ec = 0.5 * masa * vLocal * vLocal;
+      let Ed = 6 * PI * eta * R * vLocal * vLocal * dt;
+      EdAcum += Ed;
+
+      if (isOne) {
+        select('#EcDisplay').html(Ec.toExponential(3));
+        select('#EdDisplay').html(EdAcum.toExponential(3));
+      }
+
+      else {
+        // Actualizar valores en el panel de la Simulación 2
+        document.getElementById('vActualDisplay2').textContent = vLocal.toFixed(4);
+        let vt2 = (2 / 9) * (R * R * (rhoS - rhoF) * g) / eta;
+        document.getElementById('vtDisplay2').textContent = vt2.toFixed(4);
+        document.getElementById('FgDisplay2').textContent = (masa * g).toExponential(2);
+        document.getElementById('FbDisplay2').textContent = (volumen * rhoF * g).toExponential(2);
+        document.getElementById('FdDisplay2').textContent = (6 * PI * eta * R * vLocal).toExponential(2);
+        document.getElementById('EcDisplay2').textContent = Ec.toExponential(3);
+        document.getElementById('EdDisplay2').textContent = EdAcum.toExponential(3);
+      }
+
+
+      // Geometría del tanque
+      const tankTop    = 80;
+      const tankHeight = alturaEnvase + 200;
+
+      // radio en píxeles a partir de R (m)
+      const escalaVisual = 5000;
+      const radioPx = (R * escalaVisual) / 2;
+      const centerX = baseX + tankWidth / 2;
+
+      // Límite inferior
+      const maxY = tankTop + tankHeight - radioPx;
+
+      if (yLocal > maxY) {
+        if (modoContinuo) {
+          // guardar punto antes del reinicio SOLO para la primera (para no duplicar gráficas)
+          if (isOne) {
+            const tStr = tiempo.toFixed(2);
+            tiempos.push(tStr);
+            velocidades.push(vLocal.toFixed(4));
+            posiciones.push((posAcum + maxY / 100).toFixed(4));
+            energiasCinetica.push(Ec.toFixed(4));
+            energiasDisipada.push(Ed.toFixed(4));
+          }
+          posAcum += (maxY - 100) / 100;
+          yLocal = 100; // reinicia arriba
+        } else {
+          yLocal = maxY;
+          vLocal = 0;
+        }
+      }
+
+      // DIBUJO
+      // Marco del tanque
+      noFill();
+      stroke(100);
+      strokeWeight(2);
+      rect(baseX, tankTop, tankWidth, tankHeight);
+
+      // Líquido con degradado
+      noStroke();
+      for (let i = 0; i < tankHeight; i++) {
+        let alpha = map(i, 0, tankHeight, 200, 150);
+        fill(colorLiq[0], colorLiq[1], colorLiq[2], alpha);
+        rect(baseX, tankTop + i, tankWidth, 1);
+      }
+
+      // Reflejo lateral
+      let brilloX = baseX + 20;
+      for (let i = 0; i < tankHeight; i += 2) {
+        let intensidad = map(i, 0, tankHeight, 80, 0);
+        stroke(255, intensidad);
+        point(brilloX + sin(i * 0.05) * 5, tankTop + i);
+      }
+
+      // Esfera con degradado radial
+      let grad = drawingContext.createRadialGradient(
+        centerX - radioPx * 0.4, yLocal - radioPx * 0.4, radioPx * 0.1,
+        centerX, yLocal, radioPx
+      );
+      grad.addColorStop(0, '#cccccc');
+      grad.addColorStop(1, '#666666');
+      drawingContext.fillStyle = grad;
+      noStroke();
+      ellipse(centerX, yLocal, R * escalaVisual, R * escalaVisual);
+
+      // Vectores de fuerzas
+      let Fg = masa * g;
+      let Fb = volumen * rhoF * g;
+      let Fd = 6 * PI * eta * R * vLocal;
+
+      let sep = 20;
+      drawVector(centerX, yLocal,  Fg, 'purple', 'Fg');
+      drawVector(centerX + sep, yLocal, -Fb, 'blue', 'FE');
+      if (Math.abs(vLocal) > 0.0001) drawVector(centerX - sep, yLocal, -Fd, 'red', 'FR');
+
+      // Escribe de vuelta a los estados globales
+      if (isOne) {
+        y = yLocal; v = vLocal;
+        posicionAcumulada = posAcum;
+        energiaDisipadaAcumulada = EdAcum;
+      } else {
+        y2 = yLocal; v2 = vLocal;
+        posicionAcumulada2 = posAcum;
+        energiaDisipadaAcumulada2 = EdAcum;
+      }
+    }
+
+
+    function alternarModoCaida() {
+      modoContinuo = !modoContinuo;
+      document.getElementById('modoBtn').textContent = modoContinuo ? 'Modo: Continuo' : 'Modo: Recipiente';
+    }
+
+    function iniciarGraficas() {
+      const ctxVel1 = document.getElementById('velChart1').getContext('2d');
+      const ctxPos1 = document.getElementById('posChart1').getContext('2d');
+      const ctxEner1 = document.getElementById('enerChart1').getContext('2d');
+      const ctxVel2 = document.getElementById('velChart2').getContext('2d');
+      const ctxPos2 = document.getElementById('posChart2').getContext('2d');
+      const ctxEner2 = document.getElementById('enerChart2').getContext('2d');
+
+      const zoomOptions = {
+        pan: { enabled: true, mode: 'xy' },
+        zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'xy' }
+      };
+
+      velChart1 = new Chart(ctxVel1, {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'Velocidad (Sim 1)', data: [], borderColor: 'blue', fill: false, pointRadius: 2 }] },
+        options: { responsive: true, plugins: { zoom: zoomOptions } }
+      });
+
+      posChart1 = new Chart(ctxPos1, {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'Posición (Sim 1)', data: [], borderColor: 'orange', fill: false, pointRadius: 2 }] },
+        options: { responsive: true, plugins: { zoom: zoomOptions } }
+      });
+
+      enerChart1 = new Chart(ctxEner1, {
+        type: 'line',
+        data: { labels: [], datasets: [
+          { label: 'Energía Cinética (Sim 1)', data: [], borderColor: 'red', fill: false, pointRadius: 2 },
+          { label: 'Energía Disipada (Sim 1)', data: [], borderColor: 'brown', fill: false, pointRadius: 2 }
+        ]},
+        options: { responsive: true, plugins: { zoom: zoomOptions } }
+      });
+
+      velChart2 = new Chart(ctxVel2, {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'Velocidad (Sim 2)', data: [], borderColor: 'purple', fill: false, pointRadius: 2 }] },
+        options: { responsive: true, plugins: { zoom: zoomOptions } }
+      });
+
+      posChart2 = new Chart(ctxPos2, {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'Posición (Sim 2)', data: [], borderColor: 'green', fill: false, pointRadius: 2 }] },
+        options: { responsive: true, plugins: { zoom: zoomOptions } }
+      });
+
+      enerChart2 = new Chart(ctxEner2, {
+        type: 'line',
+        data: { labels: [], datasets: [
+          { label: 'Energía Cinética (Sim 2)', data: [], borderColor: 'red', fill: false, pointRadius: 2 },
+          { label: 'Energía Disipada (Sim 2)', data: [], borderColor: 'brown', fill: false, pointRadius: 2 }
+        ]},
+        options: { responsive: true, plugins: { zoom: zoomOptions } }
+      });
+    }
+
+
+
+    function ajustarCanvas() {
+      const holder = document.getElementById('sketch-holder');
+      if (!holder) return;
+      // nuevo ancho limitado entre 300 y 1000px, basado en el ancho real del contenedor
+      const newW = Math.max(300, Math.min(1000, holder.clientWidth - 20));
+      // altura fija compatible con tu diseño (puedes cambiar 700 si quieres)
+      resizeCanvas(newW, 700);
+    }
+
+
+    
+    function reiniciarSimulacion() {
+      // sim 1
+      y = 100; v = 0; tiempo = 0;
+      posicionAcumulada = 0;
+      velocidades = []; posiciones = []; tiempos = [];
+      energiaDisipadaAcumulada = 0;
+      energiasCinetica = []; energiasDisipada = [];
+
+      // sim 2
+      y2 = 100; v2 = 0;
+      posicionAcumulada2 = 0;
+      energiaDisipadaAcumulada2 = 0;
+
+      if (velChart1 && posChart1 && enerChart1) {
+        velChart1.resetZoom();
+        posChart1.resetZoom();
+        enerChart1.resetZoom();
+        velChart1.data.labels = [];
+        velChart1.data.datasets[0].data = [];
+        posChart1.data.labels = [];
+        posChart1.data.datasets[0].data = [];
+        enerChart1.data.labels = [];
+        enerChart1.data.datasets[0].data = [];
+        enerChart1.data.datasets[1].data = [];
+        velChart1.update(); posChart1.update(); enerChart1.update();
+      }
+
+      if (velChart2 && posChart2 && enerChart2) {
+        velChart2.resetZoom();
+        posChart2.resetZoom();
+        enerChart2.resetZoom();
+        velChart2.data.labels = [];
+        velChart2.data.datasets[0].data = [];
+        posChart2.data.labels = [];
+        posChart2.data.datasets[0].data = [];
+        enerChart2.data.labels = [];
+        enerChart2.data.datasets[0].data = [];
+        enerChart2.data.datasets[1].data = [];
+        velChart2.update(); posChart2.update(); enerChart2.update();
+      }
+
+    }
+
+    function mostrarOcultarGraficas() {
+    const graphSection = document.getElementById('graph-section');
+    graficasMostradas = !graficasMostradas;
+    graphSection.classList.toggle('mostrar', graficasMostradas);
+    document.getElementById('toggleBtn').textContent = graficasMostradas ? 'Ocultar Gráficas' : 'Mostrar Gráficas';
+
+    // Si se muestran, forzamos a Chart.js a recalcular tamaño
+    if (graficasMostradas) {
+      // asegurar que los canvases estén visibles y tengan layout
+      setTimeout(()=> {
+        if (velChart) velChart.resize();
+        if (posChart) posChart.resize();
+        if (enerChart) enerChart.resize();
+        ajustarCanvas();
+      }, 60);
+    } else {
+      // cuando se ocultan, redibuja el canvas para que left-panel aproveche espacio
+      setTimeout(ajustarCanvas, 60);
+    }
+  }
+
+   
+    function draw() {
+        if (!simulacionActiva) return;
+        background(255);
+
+        // Layout: si es comparativo, dos tanques lado a lado
+        if (modoComparativo) {
+          let tankWidth = 320;
+          let espacio = 60; // separación entre tanques
+          let totalWidth = 2 * tankWidth + espacio;
+          let startX = (width - totalWidth) / 2;
+
+          // tanque 1 (izquierda)
+          simular(1, startX, tankWidth);
+          // tanque 2 (derecha)
+          simular(2, startX + tankWidth + espacio, tankWidth);
+
+        } else {
+          // una sola simulación, siempre centrada
+          let tankWidth = 300;
+          let baseX = (width - tankWidth) / 2;
+          simular(1, baseX, tankWidth);
+        }
+
+      // Tiempo y series (solo una vez por frame)
+      tiempo += 0.016;
+
+      // Para la primera simulación
+      let R = parseFloat(radiusSlider.value());
+      let eta = parseFloat(viscSlider.value());
+      let rhoF = parseFloat(rhoFSlider.value());
+      let rhoS = parseFloat(rhoSSlider.value());
+      let volumen = (4 / 3) * PI * pow(R, 3);
+      let masa = rhoS * volumen;
+
+      select('#vActualDisplay').html(v.toFixed(4));
+      let vt = (2 / 9) * (R * R * (rhoS - rhoF) * g) / eta;
+      select('#vtDisplay').html(vt.toFixed(4));
+      select('#FgDisplay').html((masa * g).toExponential(2));
+      select('#FbDisplay').html((volumen * rhoF * g).toExponential(2));
+      select('#FdDisplay').html((6 * PI * eta * R * v).toExponential(2));
+
+      // Series para gráficas (primera simulación)
+      let posTotal = posicionAcumulada + y / 100;
+      tiempos.push(tiempo.toFixed(2));
+      velocidades.push(v.toFixed(4));
+      posiciones.push(posTotal.toFixed(4));
+      if (tiempos.length > 2000) {
+        tiempos.shift(); velocidades.shift(); posiciones.shift();
+        energiasCinetica.shift(); energiasDisipada.shift();
+      }
+
+      if (graficasMostradas) {
+  // Simulación 1
+  velChart1.data.labels.push(tiempo.toFixed(2));
+  velChart1.data.datasets[0].data.push(v.toFixed(4));
+
+  posChart1.data.labels.push(tiempo.toFixed(2));
+  posChart1.data.datasets[0].data.push(posTotal.toFixed(4));
+
+  enerChart1.data.labels.push(tiempo.toFixed(2));
+  enerChart1.data.datasets[0].data.push((0.5 * masa * v * v).toFixed(4));
+  enerChart1.data.datasets[1].data.push(energiaDisipadaAcumulada.toFixed(4));
+
+  velChart1.update('none');
+  posChart1.update('none');
+  enerChart1.update('none');
+
+  // Simulación 2 (si está activo el comparativo)
+        if (modoComparativo) {
+          velChart2.data.labels.push(tiempo.toFixed(2));
+          velChart2.data.datasets[0].data.push(v2.toFixed(4));
+
+          posChart2.data.labels.push(tiempo.toFixed(2));
+          posChart2.data.datasets[0].data.push((posicionAcumulada2 + y2 / 100).toFixed(4));
+
+          let volumen2 = (4 / 3) * PI * pow(parseFloat(radiusSlider2.value()), 3);
+          let masa2 = parseFloat(rhoSSlider2.value()) * volumen2;
+
+          enerChart2.data.labels.push(tiempo.toFixed(2));
+          enerChart2.data.datasets[0].data.push((0.5 * masa2 * v2 * v2).toFixed(4));
+          enerChart2.data.datasets[1].data.push(energiaDisipadaAcumulada2.toFixed(4));
+
+          velChart2.update('none');
+          posChart2.update('none');
+          enerChart2.update('none');
+        }
+      }
+
+    }
+
+
+
+   function drawVector(x, y, fuerza, colorLabel, label) {
+    let maxFuerzaVisual = 1.0; // N
+    let maxLongitudPx = 120;
+
+    let escala = maxLongitudPx / maxFuerzaVisual;
+    let longitud = constrain(fuerza * escala, -maxLongitudPx, maxLongitudPx);
+
+    // Asegurarse de que sea visible
+    if (Math.abs(longitud) < 5 && Math.abs(fuerza) > 0.01) {
+      longitud = 5 * Math.sign(fuerza);
+    }
+
+    push();
+    stroke(colorLabel);
+    strokeWeight(1);
+    fill(colorLabel);
+    translate(x, y);
+
+    // Dibuja la línea del vector (desde origen hasta el final)
+    line(0, 0, 0, longitud);
+
+    // Flecha: apunta hacia donde apunta la fuerza
+    if (longitud > 0) {
+      // Flecha hacia abajo
+      triangle(-5, longitud, 5, longitud, 0, longitud + 10);
+      text(label, 10, longitud + 5);
+    } else {
+      // Flecha hacia arriba
+      triangle(-5, longitud, 5, longitud, 0, longitud - 10);
+      text(label, 10, longitud - 5);
+    }
+    pop();
+  }
+
+
+
+
+    function descargarDatos() {
+      let csv = 'Tiempo (s),Velocidad (m/s),Posición (m)\n';
+      for (let i = 0; i < tiempos.length; i++) {
+        csv += `${tiempos[i]},${velocidades[i]},${posiciones[i]}\n`;
+      }
+      let blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      let link = document.createElement("a");
+      link.setAttribute("href", URL.createObjectURL(blob));
+      link.setAttribute("download", "datos_simulacion.csv");
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+    
+  </script>
+   <!-- Panel de información personal -->
+    <div class="footer-panel">
+      <h3>Información de contacto</h3>
+      <p><strong>Nombre:</strong> Laura Sharyth Arboleda</p>
+      <p><strong>Correo:</strong> lsarboledag@ut.edu.co</p>
+    </div>
+
+</body>
+</html>
+
+
